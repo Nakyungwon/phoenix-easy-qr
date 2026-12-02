@@ -69,6 +69,8 @@
   #installSetting .hint { margin-left: 0; }
   #installSetting .btn-small { width: auto; justify-self: start; margin: 4px 0 8px; }
   #installSetting .btn-small[hidden] { display: none; }
+  .btn-kakao { justify-self: start; margin: 4px 0 8px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 12px; background: #FEE500; color: rgba(0,0,0,.85); font-size: 14px; font-weight: 600; text-decoration: none; }
+  .btn-kakao:active { background: #E6CF00; }
   header .eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--sky); }
   header h1 { margin: 2px 0 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
 
@@ -238,6 +240,10 @@
       <p class="setting-label">홈 화면에 추가</p>
       <p class="hint" id="installHow"></p>
       <button class="btn-primary btn-small" id="installBtn" hidden>설치</button>
+    </div>
+    <div class="setting" id="coffeeSetting" hidden>
+      <p class="setting-label">개발자에게 커피 사주기</p>
+      <a class="btn-kakao" href="https://qr.kakaopay.com/Ej9LDcfv02ee00000" target="_blank" rel="noopener">☕ 카카오페이로 보내기</a>
     </div>
   </section>
 </div>
