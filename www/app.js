@@ -498,7 +498,7 @@ $('#installBtn').onclick = async () => {
 showInstall();
 
 // 스토어 앱에서 외부 결제 링크로 후원을 받으면 심사에서 거절될 수 있어서 웹에서만 보여준다.
-$('#coffeeSetting').hidden = platform !== 'web';
+// $('#coffeeSetting').hidden = platform !== 'web';
 
 syncOpts();
 async function startup() {
