@@ -20,7 +20,8 @@ const page = (body, status = 200) =>
   });
 
 export async function handleAdmin(request, env, url, device) {
-  if (!device.meta.admin) return page('<p>어드민 기기만 열 수 있어요.</p>', 403);
+  // 홈 화면 앱은 주소창과 뒤로 가기가 없어서 앱으로 돌아가는 링크를 둔다.
+  if (!device.meta.admin) return page('<p>어드민 기기만 열 수 있어요.</p><p><a href="/">앱으로 돌아가기</a></p>', 403);
   if (request.method === 'POST') {
     if (request.headers.get('Origin') !== url.origin) return page('<p>잘못된 요청이에요.</p>', 403);
     const message = await act(env, device, await request.formData());
@@ -109,7 +110,8 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#fff}bu
 .msg{padding:10px 12px;border-radius:8px;background:var(--card);border:1px solid var(--accent);word-break:break-all}
 .new{flex-wrap:wrap}.new input[name=label]{flex:1}label{display:flex;align-items:center;gap:4px;font-size:14px}
 .empty{color:var(--muted)}code{font-size:14px}
-</style></head><body><main><h1>기기 관리</h1>
+a{color:var(--accent)}.back{display:inline-block;margin-top:16px}
+</style></head><body><main><a class="back" href="/">← 앱으로 돌아가기</a><h1>기기 관리</h1>
 ${message ? `<p class="msg">${esc(message)}</p>` : ''}
 <h2>초대 코드 만들기</h2><section><form method="post" class="new"><input name="label" placeholder="기기 이름 (예: 친구 아이폰)" required maxlength="30">
 <label><input type="checkbox" name="admin" value="1">어드민</label><button name="action" value="invite" class="primary">만들기</button></form>

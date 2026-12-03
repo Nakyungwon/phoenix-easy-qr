@@ -502,6 +502,9 @@ $('#installBtn').onclick = async () => {
 };
 showInstall();
 
+// 어드민 기기면 워커가 adm=1 쿠키를 심는다(worker/src/index.js). 버튼만 보이고, 실제 권한은 워커가 확인한다.
+$('#adminSetting').hidden = platform !== 'web' || !/(?:^|;\s*)adm=1/.test(document.cookie);
+
 // 스토어 앱에서 외부 결제 링크로 후원을 받으면 심사에서 거절될 수 있어서 웹에서만 보여준다.
 // $('#coffeeSetting').hidden = platform !== 'web';
 

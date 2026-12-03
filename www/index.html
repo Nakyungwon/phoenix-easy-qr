@@ -69,6 +69,7 @@
   #installSetting .hint { margin-left: 0; }
   #installSetting .btn-small { width: auto; justify-self: start; margin: 4px 0 8px; }
   #installSetting .btn-small[hidden] { display: none; }
+  #adminSetting .btn-small { justify-self: start; margin: 4px 0 8px; display: inline-flex; align-items: center; text-decoration: none; }
   .btn-kakao { justify-self: start; margin: 4px 0 8px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 12px; background: #FEE500; color: rgba(0,0,0,.85); font-size: 14px; font-weight: 600; text-decoration: none; }
   .btn-kakao:active { background: #E6CF00; }
   header .eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--sky); }
@@ -240,6 +241,11 @@
       <p class="setting-label">홈 화면에 추가</p>
       <p class="hint" id="installHow"></p>
       <button class="btn-primary btn-small" id="installBtn" hidden>설치</button>
+    </div>
+    <div class="setting" id="adminSetting" hidden>
+      <p class="setting-label">기기 관리</p>
+      <p class="hint">웹버전을 쓸 수 있는 기기를 초대하고 차단해요</p>
+      <a class="btn-ghost btn-small" href="/admin">열기</a>
     </div>
     <!-- 커피 사주기: 잠시 숨김. 다시 쓰려면 이 주석과 app.js의 coffeeSetting 줄을 함께 푼다.
     <div class="setting" id="coffeeSetting" hidden>

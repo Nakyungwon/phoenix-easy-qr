@@ -39,6 +39,9 @@ export default {
       if (request.headers.get('Sec-Fetch-Mode') !== 'navigate') return res;
       const renewed = new Response(res.body, res);
       renewed.headers.append('Set-Cookie', deviceCookie(device.token, url));
+      // 화면이 설정 창에 '기기 관리' 버튼을 보일지 정하는 표시. 스크립트가 읽어야 해서 HttpOnly가 아니다.
+      // 꾸며도 버튼만 보일 뿐이고, /admin 접근은 위에서 KV의 admin 표시로 따로 확인한다.
+      renewed.headers.append('Set-Cookie', `adm=1; Path=/; SameSite=Lax; Max-Age=${device.meta.admin ? DEVICE_MAX_AGE : 0}`);
       return renewed;
     }
 
