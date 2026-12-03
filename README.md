@@ -10,7 +10,7 @@
 |---|---|---|
 | 안드로이드 앱 | 안드로이드 | [Releases](https://github.com/Nakyungwon/phoenix-easy-qr/releases)에서 APK를 받아 설치합니다. 잠금화면 배경 QR, 앱 바로가기(삼성 모드 및 루틴 연동)를 쓸 수 있습니다. |
 | iOS 앱 | 아이폰 | 맥과 Xcode로 직접 설치합니다([설치 방법](DEVELOPMENT.md#ios)). 무료 계정이면 7일마다 다시 설치해야 합니다. 실시간 현황(라이브 액티비티) QR을 쓸 수 있습니다. |
-| PWA (웹앱) | 아이폰, 안드로이드 | https://phoenix-easy-qr.gate-pass.workers.dev 를 Safari나 크롬에서 열고 **홈 화면에 추가**합니다. 설치 기한이 없습니다. 잠금화면 QR은 쓸 수 없습니다. |
+| PWA (웹앱) | 아이폰, 안드로이드 | https://phoenix-easy-qr.gate-pass.workers.dev 를 Safari나 크롬에서 열고 **홈 화면에 추가**합니다. 초대받은 기기만 열 수 있습니다. 설치 기한이 없습니다. 잠금화면 QR은 쓸 수 없습니다. |
 
 > 모바일 브라우저로 열면 설정 창(톱니바퀴)에 **홈 화면에 추가** 항목이 생깁니다. 안드로이드 크롬은 **설치** 버튼으로 바로 추가되고, 아이폰은 브라우저별로 메뉴 위치를 알려줍니다.
 >

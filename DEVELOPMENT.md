@@ -192,17 +192,26 @@ npx @capacitor/assets generate --android --ios --iconBackgroundColor '#1E3A8A'
 - **요청 기록:** 프록시 요청마다 시간, 경로, 결과 코드, 이유(`reason`), 접속 국가, 걸린 시간 한 줄을 Workers Logs에 남깁니다(무료 플랜 3일 보관). 헤더(세션 쿠키)와 본문(비밀번호)은 남기지 않습니다.
   - `reason`: 프록시가 막은 이유(`bad-origin`, `rate-limit`, `path-not-allowed`)나 휘닉스 연결 예외(`upstream-error: ...`)입니다.
   - **화면 오류 보고:** PWA 화면에서 오류가 나면 `POST /px/_error`로 동작과 오류 종류만 보내고, `client-error 로그인: login-failed-401`처럼 남습니다. 휘닉스가 보낸 원문은 보내지 않습니다. 오류 종류는 `app.js`에서 `fail(code, message)`로 붙입니다. 앱(안드로이드/iOS)은 보내지 않습니다.
-  - **보는 곳:** Cloudflare 대시보드 → Workers & Pages → phoenix-easy-qr → **Logs**. 실시간으로는 `npx wrangler tail`로 봅니다. 화면 파일 요청은 Worker를 거치지 않아서 기록되지 않습니다.
+  - **보는 곳:** Cloudflare 대시보드 → Workers & Pages → phoenix-easy-qr → **Logs**. 실시간으로는 `npx wrangler tail`로 봅니다. 화면 파일 요청은 기록하지 않습니다.
 - **연결 끊김 재시도:** Cloudflare에서 휘닉스로 가는 연결이 가끔 응답 없이 멈춥니다(그대로 두면 20초 뒤 522, 가끔 525). 같은 워커 호출 안에서 다시 보내면 계속 실패하고, 새 요청은 대부분 성공합니다(실측). 그래서 Worker는 5초에 끊고 502를 돌려주고, 화면(`app.js`의 `api`)이 1초, 2초, 2초 간격으로 새 요청을 세 번까지 다시 보냅니다(`PROXY_RETRY_DELAYS_MS`). 멈춘 상태가 몇 초 이어지는 경우가 있어서 간격을 둡니다. Worker는 나가는 IP를 고를 수 없어서, IP를 확실히 바꾸려면 다른 회사에 예비 프록시를 두어야 합니다. 중계하는 네 경로는 두 번 처리돼도 결과가 같습니다.
 - **홈 화면 추가 안내:** 설정 창의 한 항목입니다. 처음에는 제목 아래 배너로 띄웠지만, 닫을 때 QR 카드가 위로 밀려 올라가서 뺐습니다. `app.js`의 `installGuide`가 지금 브라우저에서 보여줄 안내를 정합니다. 홈 화면 아이콘으로 열었으면(`display-mode: standalone`, iOS `navigator.standalone`) 아무것도 보이지 않습니다. 안드로이드는 `beforeinstallprompt`를 받아 설치 버튼을 보여주고(컴퓨터는 제외), 아이폰은 설치 창을 띄울 수 없어서 Safari, 크롬(`CriOS`), 앱 안 브라우저(카카오톡 등)별로 메뉴 위치를 안내합니다. 아이폰은 홈 화면에 추가됐는지 알 수 없어서, 추가한 뒤에도 브라우저 탭으로 열면 항목이 보입니다.
-- **서비스 워커:** 화면 파일을 네트워크에서 먼저 받고, 실패하면(오프라인) 캐시를 씁니다. 그래서 배포하면 다음에 앱을 열 때 바로 새 버전이 뜹니다. `/px/` 요청은 캐시하지 않습니다.
+- **서비스 워커:** 화면 파일을 네트워크에서 먼저 받고, 실패하면(오프라인) 캐시를 씁니다. 그래서 배포하면 다음에 앱을 열 때 바로 새 버전이 뜹니다. `/px/` 요청과 실패 응답(허용되지 않은 기기 안내 등)은 캐시하지 않습니다.
 - **남용 방지:** 앱 화면은 `X-App` 헤더를 붙여 보냅니다. 이 헤더가 없거나 다른 출처를 밝힌 요청은 403으로 막습니다. 다만 스크립트는 둘 다 꾸밀 수 있어서, 실제 방어선은 IP별 요청 제한(분당 20회, `wrangler.toml`)입니다. Cloudflare의 제한은 근사치라 짧은 시간에는 이보다 더 통과할 수 있습니다.
 - **보안 헤더:** `www/_headers`로 CSP(같은 출처 스크립트만 실행), 클릭재킹 방지, `nosniff`, `no-referrer`를 겁니다. 인라인 스크립트가 막히므로 화면 로직은 `www/app.js`에 둡니다.
+
+- **허용된 기기만:** 웹버전은 초대받은 기기만 열 수 있습니다. 모든 요청이 Worker를 먼저 거치고(`run_worker_first = true`), `dev` 쿠키의 기기 토큰이 KV(`DEVICES`)에 있는지 확인합니다. 없으면 화면 요청에는 초대 코드 입력 화면을, `/px/` 요청에는 `X-Device-Denied` 헤더가 붙은 403을 돌려주고, 화면은 이 헤더를 보면 새로고침해서 입력 화면을 띄웁니다. `manifest.json`과 아이콘은 홈 화면 추가 때 쿠키 없이 받아 가서 검사하지 않습니다.
+  - **초대:** `worker/invite.sh <기기 이름>`(운영은 뒤에 `--remote`)이 24시간 동안 한 번만 쓸 수 있는 코드를 만듭니다. `<주소>/?invite=<코드>`를 열거나 입력 화면에 코드를 넣으면, 400일짜리 HttpOnly 쿠키로 기기 토큰을 심습니다. 앱 화면을 열 때마다(`Sec-Fetch-Mode: navigate`) 기간을 다시 400일로 늘려서, 계속 쓰는 기기는 만료되지 않습니다. 코드 시도도 IP별 요청 제한을 같이 씁니다.
+  - **관리 화면(`/admin`):** 어드민 표시가 있는 기기에서만 열립니다. 초대 코드 만들기·지우기, 기기 이름 바꾸기, 어드민 지정·해제, 차단(1분 안에 반영)을 할 수 있습니다. 지금 쓰는 기기는 스스로 잠기지 않게 여기서 바꿀 수 없습니다. 스크립트 없이 폼만 쓰고, POST는 `Origin`이 같은 출처일 때만 받습니다(쿠키도 `SameSite=Lax`). 코드는 `worker/src/admin.js`.
+  - **첫 어드민:** `worker/invite.sh <이름> --remote --admin`으로 만든 코드를 내 폰에서 쓰면 됩니다. 그다음부터는 `/admin`에서 관리합니다.
+  - **KV 구조:** `invite:<코드>`(값과 메타데이터에 기기 이름, 어드민 여부, 24시간 TTL), `device:<토큰의 SHA-256>`(메타데이터에 이름, 등록 시각, 어드민 여부). 터미널에서는 `worker` 폴더 안에서 `npx wrangler kv key list --binding DEVICES --remote`로 봅니다.
+  - 쿠키는 브라우저별이라, 브라우저 데이터를 지우거나 다른 브라우저로 열면 다시 초대받아야 합니다. 아이폰은 Safari와 홈 화면 앱의 저장 공간이 따로일 수 있어서, 홈 화면 앱에서 입력 화면에 코드를 넣으면 됩니다.
+  - 로컬(`wrangler dev`)은 http라서 `Secure` 없이 쿠키를 심습니다. 로컬 초대 코드는 `worker/invite.sh <이름>`(기본 `--local`)으로 만듭니다.
 
 ```bash
 cd worker
 npx wrangler login     # 처음 한 번
-npx wrangler deploy    # https://phoenix-easy-qr.gate-pass.workers.dev
+npx wrangler deploy    # https://phoenix-easy-qr.gate-pass.workers.dev, 처음 배포 때 DEVICES KV를 만든다
+./invite.sh z-fold7 --remote --admin   # 첫 어드민 기기. 이후는 /admin에서
 ```
 
 Cloudflare 무료 플랜(하루 10만 요청)으로 충분합니다.

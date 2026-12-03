@@ -16,12 +16,15 @@ self.addEventListener('activate', (event) => {
 // 화면 파일은 네트워크를 먼저 시도하고, 실패하면(오프라인) 캐시를 쓴다.
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/px/')) return;
+  if (event.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/px/') || url.pathname === '/admin') return;
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        // 허용되지 않은 기기 안내(403) 같은 실패 응답으로 캐시를 덮어쓰지 않는다.
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        }
         return res;
       })
       .catch(() => caches.match(event.request, { ignoreSearch: true })),

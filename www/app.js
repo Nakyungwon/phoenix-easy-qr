@@ -33,6 +33,11 @@ async function proxyFetch(path, init) {
   const session = sessionStorage.getItem(SESSION_KEY);
   if (session) headers.set('X-Session', session);
   const res = await fetch('/px' + path, { ...init, headers });
+  // 기기 허용이 취소됐다. 새로고침하면 워커가 초대 코드 입력 화면을 보여준다.
+  if (res.headers.get('X-Device-Denied')) {
+    location.reload();
+    throw fail('device-denied', '허용되지 않은 기기예요');
+  }
   const fresh = res.headers.get('X-Session');
   if (fresh) sessionStorage.setItem(SESSION_KEY, fresh);
   return res;
