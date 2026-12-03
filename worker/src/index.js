@@ -27,9 +27,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (PUBLIC.has(url.pathname)) return env.ASSETS.fetch(request);
-    if (url.searchParams.has('invite')) return redeemInvite(request, env, url);
+    // 초대 링크(/?invite=코드)는 코드를 입력칸에 채워 보여주기만 하고, 등록 버튼(go=1)을 눌러야 코드를 쓴다.
+    // 아이폰은 Safari와 홈 화면 앱의 쿠키가 따로라서, 홈 화면에 먼저 추가한 뒤 그 앱에서 등록해야 코드 하나로 끝난다.
+    if (url.searchParams.has('invite') && url.searchParams.has('go')) return redeemInvite(request, env, url);
     const device = await allowedDevice(request, env);
-    if (!device) return denied(url);
+    if (!device) return denied(url, '', url.searchParams.get('invite'));
     if (url.pathname === '/admin') return handleAdmin(request, env, url, device);
     if (!url.pathname.startsWith('/px/')) {
       const res = await env.ASSETS.fetch(request);
@@ -166,18 +168,24 @@ async function redeemInvite(request, env, url) {
 }
 
 // 프록시 요청에는 짧은 403을 주고, 화면(app.js)이 X-Device-Denied를 보고 새로고침해서 아래 안내 화면을 띄운다.
-function denied(url, error = '') {
+function denied(url, error = '', prefill = '') {
   if (url.pathname.startsWith('/px/')) {
     return new Response('device-not-allowed', { status: 403, headers: { 'X-Device-Denied': '1', 'Cache-Control': 'no-store' } });
   }
+  const code = /^[0-9a-f]{1,32}$/i.test(prefill || url.searchParams.get('invite') || '') ? prefill || url.searchParams.get('invite') : '';
+  // 이 화면에서 바로 홈 화면에 추가해도 앱으로 설치되도록 앱 화면(index.html)과 같은 manifest와 아이콘을 건다.
   const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0F2A5F"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="휘팍 이지 QR">
 <title>휘팍 이지 QR</title><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#f6f7f9;color:#111}
 @media (prefers-color-scheme:dark){body{background:#111;color:#eee}input{background:#222;color:#eee;border-color:#444}}
-main{max-width:320px;padding:24px;text-align:center}h1{font-size:20px}p{color:#888;font-size:14px}.err{color:#d33}
+main{max-width:320px;padding:24px;text-align:center}h1{font-size:20px}p{color:#888;font-size:14px}.err{color:#d33}.tip{text-align:left;font-size:13px;margin-top:20px}
 input{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border:1.5px solid #ccc;border-radius:10px;font-size:16px;margin-bottom:8px}
 button{width:100%;min-height:44px;border:0;border-radius:10px;background:#1E3A8A;color:#fff;font-size:16px}
 </style></head><body><main><h1>허용되지 않은 기기예요</h1><p>초대 코드를 받았다면 아래에 입력해 주세요.</p>
-${error ? `<p class="err">${error}</p>` : ''}<form method="get" action="/"><input name="invite" placeholder="초대 코드" autocomplete="off" autocapitalize="off" required><button>등록</button></form></main></body></html>`;
+${error ? `<p class="err">${error}</p>` : ''}<form method="get" action="/"><input type="hidden" name="go" value="1">
+<input name="invite" value="${code}" placeholder="초대 코드" autocomplete="off" autocapitalize="off" required><button>등록</button></form>
+<p class="tip">아이폰은 먼저 <b>공유 → 홈 화면에 추가</b>를 하고, 추가한 앱을 열어 코드를 넣어 주세요. Safari에서 등록하면 홈 화면 앱에서 다시 초대받아야 해요.${code ? ` 코드: <b>${code}</b>` : ''}</p></main></body></html>`;
   return new Response(html, { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
