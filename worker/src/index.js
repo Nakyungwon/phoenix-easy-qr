@@ -173,7 +173,7 @@ async function redeemInvite(request, env, url) {
 // 프록시 요청에는 짧은 403을 주고, 화면(app.js)이 X-Device-Denied를 보고 새로고침해서 아래 안내 화면을 띄운다.
 function denied(url, error = '', prefill = '') {
   if (url.pathname.startsWith('/px/')) {
-    return new Response('device-not-allowed', { status: 403, headers: { 'X-Device-Denied': '1', 'Cache-Control': 'no-store' } });
+    return new Response('device-not-allowed', { status: 403, headers: { 'X-Device-Denied': '1', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
   }
   const code = /^[0-9a-f]{1,32}$/i.test(prefill || url.searchParams.get('invite') || '') ? prefill || url.searchParams.get('invite') : '';
   // 이 화면에서 바로 홈 화면에 추가해도 앱으로 설치되도록 앱 화면(index.html)과 같은 manifest와 아이콘을 건다.
@@ -190,5 +190,5 @@ button{width:100%;min-height:44px;border:0;border-radius:10px;background:#1E3A8A
 ${error ? `<p class="err">${error}</p>` : ''}<form method="get" action="/"><input type="hidden" name="go" value="1">
 <input name="invite" value="${code}" placeholder="초대 코드" autocomplete="off" autocapitalize="off" required><button>등록</button></form>
 <p class="tip">아이폰은 먼저 <b>공유 → 홈 화면에 추가</b>를 하고, 추가한 앱을 열어 코드를 넣어 주세요. Safari에서 등록하면 홈 화면 앱에서 다시 초대받아야 해요.${code ? ` 코드: <b>${code}</b>` : ''}</p></main></body></html>`;
-  return new Response(html, { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+  return new Response(html, { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
 }
