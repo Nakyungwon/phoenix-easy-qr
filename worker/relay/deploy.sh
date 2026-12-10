@@ -23,6 +23,8 @@ else
     --role "$(aws iam get-role --role-name $role --query Role.Arn --output text)" --zip-file fileb:///tmp/$name.zip \
     --timeout 10 --environment "Variables={RELAY_SECRET=$secret}" >/dev/null
   aws lambda wait function-active-v2 --function-name $name
+  # 누가 URL을 두드려도 비용이 크게 늘지 않게 동시 실행을 묶는다. 정상 사용은 한두 개면 충분하다.
+  aws lambda put-function-concurrency --function-name $name --reserved-concurrent-executions 5 >/dev/null
   # 비밀 헤더로 워커만 쓰게 하고, URL 자체는 인증 없이 연다.
   aws lambda create-function-url-config --function-name $name --auth-type NONE >/dev/null
   aws lambda add-permission --function-name $name --statement-id url --action lambda:InvokeFunctionUrl --principal '*' --function-url-auth-type NONE >/dev/null
