@@ -51,7 +51,9 @@ season.test.js            season.js 테스트 (npm test)
 capacitor.config.json     앱 ID, 앱 이름, CapacitorHttp 설정
 worker/                   PWA 배포용 Cloudflare Worker
   src/index.js            /px/ 프록시 (허용 경로, 출처 확인, IP별 제한, 세션 중계, 요청 기록, 화면 오류 보고)
-  wrangler.toml           Worker 설정 (정적 파일은 ../www, 요청 제한 한도, 로그)
+  wrangler.toml           Worker 설정 (정적 파일은 ../www, 요청 제한 한도, 로그, 중계 Lambda 주소)
+  relay/index.mjs         휘닉스 중계 Lambda (서울 리전, 워커가 보낸 요청만 전달)
+  relay/deploy.sh         중계 Lambda 만들기·코드 올리기
 assets/                   아이콘 원본 SVG/PNG
 
 android/app/src/main/java/com/kwna/phoenixqr/
@@ -193,7 +195,11 @@ npx @capacitor/assets generate --android --ios --iconBackgroundColor '#1E3A8A'
   - `reason`: 프록시가 막은 이유(`bad-origin`, `rate-limit`, `path-not-allowed`)나 휘닉스 연결 예외(`upstream-error: ...`)입니다.
   - **화면 오류 보고:** PWA 화면에서 오류가 나면 `POST /px/_error`로 동작과 오류 종류만 보내고, `client-error 로그인: login-failed-401`처럼 남습니다. 휘닉스가 보낸 원문은 보내지 않습니다. 오류 종류는 `app.js`에서 `fail(code, message)`로 붙입니다. 앱(안드로이드/iOS)은 보내지 않습니다.
   - **보는 곳:** Cloudflare 대시보드 → Workers & Pages → phoenix-easy-qr → **Logs**. 실시간으로는 `npx wrangler tail`로 봅니다. 화면 파일 요청은 기록하지 않습니다.
-- **연결 끊김 재시도:** Cloudflare에서 휘닉스로 가는 연결이 가끔 응답 없이 멈춥니다(그대로 두면 20초 뒤 522, 가끔 525). 같은 워커 호출 안에서 다시 보내면 계속 실패하고, 새 요청은 대부분 성공합니다(실측). 그래서 Worker는 5초에 끊고 502를 돌려주고, 화면(`app.js`의 `api`)이 1초, 2초, 2초 간격으로 새 요청을 세 번까지 다시 보냅니다(`PROXY_RETRY_DELAYS_MS`). 멈춘 상태가 몇 초 이어지는 경우가 있어서 간격을 둡니다. Worker는 나가는 IP를 고를 수 없어서, IP를 확실히 바꾸려면 다른 회사에 예비 프록시를 두어야 합니다. 중계하는 네 경로는 두 번 처리돼도 결과가 같습니다.
+- **서울 리전 중계(relay/):** 휘닉스가 Cloudflare에서 오는 연결에 응답하지 않습니다. 2026-11-26부터 가끔 멈추다가 12월에는 모든 요청이 멈췄고, 같은 시각 한국 PC와 AWS 서울에서는 바로 응답했습니다(실측). 해외나 Cloudflare IP를 막는 것으로 보입니다. 그래서 Worker는 휘닉스 대신 AWS Lambda 서울 리전(`phoenix-easy-qr-relay`, Function URL)을 부르고, Lambda가 휘닉스로 그대로 전달합니다. 경로 허용, 기기 확인, 요청 제한, 기록은 Worker가 하고, Lambda는 `X-Relay-Secret` 헤더가 맞는 요청만 받습니다. 비밀 값은 Lambda 환경 변수와 Worker secret(`RELAY_SECRET`)에 같이 들어 있습니다. AWS 무료 한도(매달 100만 요청) 안에서 돌아갑니다.
+  - **만들기·고치기:** `worker/relay/deploy.sh`. 처음에는 역할, 함수, Function URL, 비밀 값을 만들고 Worker secret까지 넣습니다. 이미 있으면 코드만 올립니다. 출력된 주소는 `wrangler.toml`의 `RELAY_URL`에 있습니다.
+  - **로그:** `aws logs tail /aws/lambda/phoenix-easy-qr-relay --region ap-northeast-2`. 요청 내용은 남기지 않습니다.
+  - **로컬:** `wrangler dev`도 Lambda를 거치므로 `worker/.dev.vars`에 `RELAY_SECRET=<값>`을 넣어야 합니다(커밋하지 않음). 값은 `aws lambda get-function-configuration --function-name phoenix-easy-qr-relay --query Environment.Variables.RELAY_SECRET`로 봅니다.
+- **연결 끊김 재시도:** Worker는 중계 응답을 5초까지만 기다리고 502를 돌려주고, 화면(`app.js`의 `api`)이 1초, 2초, 2초 간격으로 새 요청을 세 번까지 다시 보냅니다(`PROXY_RETRY_DELAYS_MS`). Lambda가 오래 쉬었다 깨면 1초쯤 더 걸립니다. 중계하는 네 경로는 두 번 처리돼도 결과가 같습니다.
 - **홈 화면 추가 안내:** 설정 창의 한 항목입니다. 처음에는 제목 아래 배너로 띄웠지만, 닫을 때 QR 카드가 위로 밀려 올라가서 뺐습니다. `app.js`의 `installGuide`가 지금 브라우저에서 보여줄 안내를 정합니다. 홈 화면 아이콘으로 열었으면(`display-mode: standalone`, iOS `navigator.standalone`) 아무것도 보이지 않습니다. 안드로이드는 `beforeinstallprompt`를 받아 설치 버튼을 보여주고(컴퓨터는 제외), 아이폰은 설치 창을 띄울 수 없어서 Safari, 크롬(`CriOS`), 앱 안 브라우저(카카오톡 등)별로 메뉴 위치를 안내합니다. 아이폰은 홈 화면에 추가됐는지 알 수 없어서, 추가한 뒤에도 브라우저 탭으로 열면 항목이 보입니다.
 - **서비스 워커:** 화면 파일을 네트워크에서 먼저 받고, 실패하면(오프라인) 캐시를 씁니다. 그래서 배포하면 다음에 앱을 열 때 바로 새 버전이 뜹니다. `/px/` 요청과 실패 응답(허용되지 않은 기기 안내 등)은 캐시하지 않습니다.
 - **남용 방지:** 앱 화면은 `X-App` 헤더를 붙여 보냅니다. 이 헤더가 없거나 다른 출처를 밝힌 요청은 403으로 막습니다. 다만 스크립트는 둘 다 꾸밀 수 있어서, 실제 방어선은 IP별 요청 제한(분당 20회, `wrangler.toml`)입니다. Cloudflare의 제한은 근사치라 짧은 시간에는 이보다 더 통과할 수 있습니다.
@@ -214,7 +220,7 @@ npx wrangler deploy    # https://phoenix-easy-qr.gate-pass.workers.dev, 처음 �
 ./invite.sh z-fold7 --remote --admin   # 첫 어드민 기기. 이후는 /admin에서
 ```
 
-Cloudflare 무료 플랜(하루 10만 요청)으로 충분합니다.
+Cloudflare 무료 플랜(하루 10만 요청)과 AWS Lambda 무료 한도로 충분합니다. 중계 Lambda는 `worker/relay/deploy.sh`로 따로 올립니다.
 
 ## 개발 쪽 제약
 

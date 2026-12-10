@@ -1,11 +1,11 @@
 // PWA용 프록시. 브라우저는 CORS 때문에 휘닉스를 직접 부를 수 없어서 이 워커가 대신 호출한다.
+// 휘닉스가 Cloudflare에서 오는 연결에 응답하지 않아서, 실제 호출은 서울 리전 Lambda(relay/)를 한 번 더 거친다.
 // 정적 파일(www/)도 같은 워커가 내려주므로 PWA와 프록시가 같은 출처라 CORS가 없다.
 //
 // 세션: 휘닉스가 주는 쿠키(JSESSIONID 등)를 X-Session 응답 헤더로 넘기고,
 // 브라우저가 다음 요청에 X-Session 요청 헤더로 돌려주면 Cookie 헤더로 바꿔 붙인다. 워커는 아무것도 저장하지 않는다.
 import { handleAdmin } from './admin.js';
 
-const ORIGIN = 'https://phoenixhnr.co.kr';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 
 // 앱이 쓰는 경로만 열어둔다. 아무 주소나 중계하는 공개 프록시가 되지 않게 한다.
@@ -78,7 +78,7 @@ async function proxy(request, env, url) {
   if (request.method === 'POST' && path === '/_error') return clientError(request);
   if (!ALLOWED.has(`${request.method} ${path}`)) return blocked(403, 'path-not-allowed');
 
-  const headers = new Headers({ 'User-Agent': UA });
+  const headers = new Headers({ 'User-Agent': UA, 'X-Relay-Secret': env.RELAY_SECRET });
   const contentType = request.headers.get('Content-Type');
   if (contentType) headers.set('Content-Type', contentType);
   const session = request.headers.get('X-Session');
@@ -86,7 +86,7 @@ async function proxy(request, env, url) {
 
   let upstream;
   try {
-    upstream = await fetch(ORIGIN + path, {
+    upstream = await fetch(env.RELAY_URL + path, {
       method: request.method,
       headers,
       body: request.method === 'GET' ? undefined : request.body,
@@ -110,9 +110,8 @@ async function proxy(request, env, url) {
   return { res: new Response(upstream.body, { status: upstream.status, headers: out }) };
 }
 
-// Cloudflare에서 휘닉스로 가는 연결이 가끔 응답 없이 멈춘다(그대로 두면 20초 뒤 522). 휘닉스 서버 자체는 정상이다.
-// 실측: 같은 워커 호출 안에서 다시 보내도 계속 실패했고, 새 요청은 대부분 성공했다.
-// 그래서 여기서는 빨리 끊기만 하고, 재시도는 화면(app.js api)이 새 요청으로 한다. 휘닉스는 평소 2초 안에 답한다.
+// 휘닉스는 평소 2초 안에 답하고, Lambda가 오래 쉬었다 깨면 1초쯤 더 걸린다.
+// 그보다 오래 걸리면 빨리 끊고, 재시도는 화면(app.js api)이 새 요청으로 한다.
 const UPSTREAM_TIMEOUT_MS = 5000;
 
 // 화면(PWA)이 보낸 오류 보고. { action: '로그인', code: 'login-failed-200' } 형태만 받아서 reason으로 남긴다.

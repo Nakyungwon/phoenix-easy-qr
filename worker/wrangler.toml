@@ -3,6 +3,11 @@ main = "src/index.js"
 compatibility_date = "2025-06-01"
 account_id = "df186705d99d8ce14ba63dcf313b5c1a"
 
+# 휘닉스가 Cloudflare에서 오는 연결에 응답하지 않아서 서울 리전 Lambda를 거친다(relay/deploy.sh가 만든다).
+# 워커만 쓰도록 거는 비밀 값은 wrangler secret RELAY_SECRET에 있다.
+[vars]
+RELAY_URL = "https://b6hhrgqyzayuf4tqq2m3ry3d6a0pgzsb.lambda-url.ap-northeast-2.on.aws"
+
 # PWA 정적 파일은 앱과 같은 www/를 그대로 쓴다. 허용된 기기인지 확인하려고 모든 요청이 워커 코드를 먼저 거친다.
 [assets]
 directory = "../www"
