@@ -195,6 +195,7 @@ $('#passStyle').onchange = (e) => {
   localStorage.setItem(PASS_STYLE_KEY, e.target.checked ? 'on' : 'off');
   applyPassStyle(e.target.checked);
   updateQrFloat();
+  redrawLockScreen();
 };
 
 // QR 크기는 원래 크기(100%)가 최대이고 절반까지 줄일 수 있다. 떠 있는 QR도 원래 박스 크기를 따라간다.
@@ -211,9 +212,11 @@ $('#qrSize').oninput = (e) => {
   updateQrFloat();
 };
 // 안드로이드 잠금화면 배경도 같은 크기로 다시 그린다. 끌 때마다 그리지 않게 손을 뗐을 때만 한다.
-$('#qrSize').onchange = () => {
-  if (platform === 'android' && $('#lockWp').checked && todayQr()) run($('#qrSize'), '잠금화면 설정', () => applyLockScreen(todayQr()));
-};
+$('#qrSize').onchange = () => redrawLockScreen();
+// QR 크기나 카드 스타일을 바꾸면 안드로이드 잠금화면에 떠 있는 QR도 다시 그린다.
+function redrawLockScreen() {
+  if (platform === 'android' && $('#lockWp').checked && todayQr()) run($('#lockWp'), '잠금화면 설정', () => applyLockScreen(todayQr()));
+}
 let qrFloatClosed = false;
 function updateQrFloat() {
   const scrolled = window.scrollY > 0;
@@ -380,7 +383,7 @@ async function applyLockScreen(qr) {
   if (platform === 'android') {
     if (!qr) await plugins.LockWallpaper.clear();
     else await plugins.LockWallpaper.set({
-      dataUrl: composeLockWallpaper({ qrImg: await loadImage(qr.img), issueNo: qr.issueNo, date: qr.date, ticket, scale: $('#qrSize').value / 100 }),
+      dataUrl: composeLockWallpaper({ qrImg: await loadImage(qr.img), issueNo: qr.issueNo, date: qr.date, ticket, scale: $('#qrSize').value / 100, passStyle: $('#passStyle').checked }),
       // 앱이 꺼져 있어도 자정에 시스템 알람으로 잠금화면 배경을 되돌린다.
       clearAt: nextMidnight(),
     });

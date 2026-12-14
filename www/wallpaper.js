@@ -1,7 +1,9 @@
 // 잠금화면 배경용 이미지를 캔버스로 만든다.
 // 위쪽 약 35%는 잠금화면 시계, 아래쪽 약 15%는 바로가기/알림 자리라서 QR 카드를 그 사이에 둔다.
 // scale은 설정의 QR 크기(0.5~1)다. 1이 원래 크기(화면 폭의 62%)다.
-function composeLockWallpaper({ qrImg, issueNo, date, ticket, scale = 1 }) {
+// passStyle이면 앱의 시즌패스 카드 스타일처럼 위에서 아래로 밝아지는 하늘색 배경에 어두운 글씨를 쓰고 QR 번호는 뺀다.
+// 큰 SEASON PASS 글자는 잠금화면 시계와 겹쳐서 넣지 않는다.
+function composeLockWallpaper({ qrImg, issueNo, date, ticket, scale = 1, passStyle = false }) {
   const dpr = window.devicePixelRatio || 1;
   const w = Math.round(screen.width * dpr);
   const h = Math.round(screen.height * dpr);
@@ -10,10 +12,11 @@ function composeLockWallpaper({ qrImg, issueNo, date, ticket, scale = 1 }) {
   canvas.height = h;
   const ctx = canvas.getContext('2d');
 
-  const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, '#0F2A5F');
-  bg.addColorStop(0.6, '#1E3A8A');
-  bg.addColorStop(1, '#3B82F6');
+  const bg = passStyle ? ctx.createLinearGradient(0, 0, 0, h) : ctx.createLinearGradient(0, 0, w, h);
+  const stops = passStyle
+    ? [[0, '#4E86A8'], [0.3, '#9DB9CC'], [0.5, '#EEF3F6'], [1, '#FFFFFF']]
+    : [[0, '#0F2A5F'], [0.6, '#1E3A8A'], [1, '#3B82F6']];
+  for (const [at, color] of stops) bg.addColorStop(at, color);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
@@ -26,7 +29,7 @@ function composeLockWallpaper({ qrImg, issueNo, date, ticket, scale = 1 }) {
   const font = (weight, size) => `${weight} ${Math.round(size)}px -apple-system, system-ui, 'Noto Sans KR', sans-serif`;
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.fillStyle = passStyle ? '#333' : 'rgba(255,255,255,.85)';
   ctx.font = font(600, unit * 0.035);
   const title = [ticket && ticket.sesnDivNm, ticket && maskName(ticket.showKorCustNm), ticket && ticket.viewTcktNo].filter(Boolean).join(' · ');
   ctx.fillText(title || '휘팍 이지 QR', w / 2, top - unit * 0.035);
@@ -39,12 +42,14 @@ function composeLockWallpaper({ qrImg, issueNo, date, ticket, scale = 1 }) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(qrImg, x + pad, top + pad, qrSize, qrSize);
 
-  ctx.fillStyle = '#fff';
-  ctx.font = font(700, unit * 0.04);
-  ctx.fillText(issueNo, w / 2, top + cardW + unit * 0.07);
-  ctx.fillStyle = '#86EFAC';
+  if (!passStyle) {
+    ctx.fillStyle = '#fff';
+    ctx.font = font(700, unit * 0.04);
+    ctx.fillText(issueNo, w / 2, top + cardW + unit * 0.07);
+  }
+  ctx.fillStyle = passStyle ? '#15803D' : '#86EFAC';
   ctx.font = font(600, unit * 0.034);
-  ctx.fillText(`${date} 23:59까지 유효`, w / 2, top + cardW + unit * 0.125);
+  ctx.fillText(`${date} 23:59까지 유효`, w / 2, top + cardW + unit * (passStyle ? 0.07 : 0.125));
 
   return canvas.toDataURL('image/png');
 }
