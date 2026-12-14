@@ -1,6 +1,7 @@
 // 잠금화면 배경용 이미지를 캔버스로 만든다.
 // 위쪽 약 35%는 잠금화면 시계, 아래쪽 약 15%는 바로가기/알림 자리라서 QR 카드를 그 사이에 둔다.
-function composeLockWallpaper({ qrImg, issueNo, date, ticket }) {
+// scale은 설정의 QR 크기(0.5~1)다. 1이 원래 크기(화면 폭의 62%)다.
+function composeLockWallpaper({ qrImg, issueNo, date, ticket, scale = 1 }) {
   const dpr = window.devicePixelRatio || 1;
   const w = Math.round(screen.width * dpr);
   const h = Math.round(screen.height * dpr);
@@ -17,7 +18,7 @@ function composeLockWallpaper({ qrImg, issueNo, date, ticket }) {
   ctx.fillRect(0, 0, w, h);
 
   const unit = Math.min(w, h);
-  const qrSize = Math.round(unit * 0.62);
+  const qrSize = Math.round(unit * 0.62 * scale);
   const pad = Math.round(unit * 0.04);
   const cardW = qrSize + pad * 2;
   const x = Math.round((w - cardW) / 2);
