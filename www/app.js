@@ -270,6 +270,12 @@ $('#autoQr').onchange = (e) => {
 };
 
 // 설정 창. 바깥 어두운 곳을 눌러도 닫힌다.
+$('#togglePw').onclick = (e) => {
+  const show = $('#pw').type === 'password';
+  $('#pw').type = show ? 'text' : 'password';
+  e.currentTarget.setAttribute('aria-pressed', show);
+  e.currentTarget.setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 보기');
+};
 $('#openSettings').onclick = () => { $('#settings').hidden = false; };
 $('#closeSettings').onclick = () => { $('#settings').hidden = true; };
 $('#settings').onclick = (e) => { if (e.target === e.currentTarget) $('#settings').hidden = true; };
