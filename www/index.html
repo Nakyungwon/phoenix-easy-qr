@@ -90,6 +90,8 @@
   .pass-style .ticket-head .name { font-size: 22px; font-weight: 600; }
   .pass-style .ticket-head .no { font: 600 18px system-ui, sans-serif; text-align: center; opacity: 1; }
   .pass-style .ticket-body::before { display: none; }
+  /* 다크 모드여도 이 스타일의 카드는 흰 바탕이다. 위쪽 그라데이션이 흰색으로 끝나서 이어져 보이게. */
+  .pass-style .ticket { --card: #FFFFFF; --text: #0F172A; --muted: #475569; --border: #BFDBFE; --ok: #15803D; --danger: #DC2626; color: var(--text); }
   /* QR은 다크 모드에서도 흰 바탕이어야 스캐너가 읽는다 */
   /* --qr-scale: 설정의 QR 크기 슬라이더(0.5~1). 1이 원래 최대 크기다. */
   .qr-box { width: 100%; max-width: calc(280px * var(--qr-scale, 1)); aspect-ratio: 1; background: #fff; border-radius: 12px; padding: 12px; display: grid; place-items: center; }
