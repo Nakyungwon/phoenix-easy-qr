@@ -90,8 +90,10 @@
   .pass-style .ticket-head .name { font-size: 22px; font-weight: 600; }
   .pass-style .ticket-head .no { font: 600 18px system-ui, sans-serif; text-align: center; opacity: 1; }
   .pass-style .ticket-body::before { display: none; }
-  /* 다크 모드여도 이 스타일의 카드는 흰 바탕이다. 위쪽 그라데이션이 흰색으로 끝나서 이어져 보이게. */
-  .pass-style .ticket { --card: #FFFFFF; --text: #0F172A; --muted: #475569; --border: #BFDBFE; --ok: #15803D; --danger: #DC2626; color: var(--text); }
+  /* 이 스타일은 다크 모드여도 화면 전체가 흰 바탕이고, 위쪽 제목을 숨긴다(설정 버튼만 남김). */
+  :root.pass-style { --bg: #FFFFFF; --card: #FFFFFF; --text: #0F172A; --muted: #475569; --border: #E2E8F0; --ok: #15803D; --danger: #DC2626; color-scheme: light; }
+  .pass-style header { min-height: 44px; }
+  .pass-style header .eyebrow, .pass-style header h1 { display: none; }
   /* QR은 다크 모드에서도 흰 바탕이어야 스캐너가 읽는다 */
   /* --qr-scale: 설정의 QR 크기 슬라이더(0.5~1). 1이 원래 최대 크기다. */
   .qr-box { width: 100%; max-width: calc(280px * var(--qr-scale, 1)); aspect-ratio: 1; background: #fff; border-radius: 12px; padding: 12px; display: grid; place-items: center; }
@@ -100,7 +102,6 @@
   .qr-empty { color: #64748B; text-align: center; font-size: 14px; display: grid; justify-items: center; gap: 10px; width: 100%; padding: 0 8px; }
   .qr-empty svg { width: 48px; height: 48px; color: #94A3B8; }
   .qr-empty .btn-primary { margin-top: 6px; }
-  .issue-no { font: 600 15px ui-monospace, monospace; letter-spacing: .08em; color: var(--muted); }
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
   /* 어제와 같은 QR 경고. color-mix를 모르는 구형 Safari도 있어서 색을 직접 쓴다. */
   .chip.warn { background: rgba(217, 119, 6, .14); color: #B45309; text-align: left; border-radius: 12px; }
@@ -209,7 +210,6 @@
           <button class="btn-primary" id="get"><span class="spinner" aria-hidden="true"></span>QR 받기</button>
         </div>
       </div>
-      <div class="issue-no" id="issueNo"></div>
       <div id="valid"></div>
       <button class="btn-ghost btn-small" id="clear" hidden>QR 초기화</button>
     </div>

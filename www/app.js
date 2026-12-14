@@ -167,7 +167,6 @@ function showQr(qr, stale = false) {
   $('#clear').textContent = staleShown ? '다시 받기' : 'QR 초기화';
   $('#qrImg').src = qr ? qr.img : '';
   $('#qrImg').alt = qr ? `입장 QR ${qr.issueNo}` : '';
-  $('#issueNo').textContent = qr ? qr.issueNo : '';
   $('#valid').innerHTML = !qr ? ''
     : staleShown ? '<span class="chip warn">어제와 같은 QR이에요. 휘닉스에서 아직 갱신되지 않았을 수 있어요. 잠시 후 다시 받아 보세요.</span>'
     : '<span class="chip">오늘 23:59까지 유효</span>';
@@ -187,6 +186,8 @@ $('#floatOn').onchange = (e) => {
 const PASS_STYLE_KEY = 'passStyle';
 function applyPassStyle(on) {
   document.documentElement.classList.toggle('pass-style', on);
+  // 상태 표시줄 색도 흰 바탕에 맞춘다. 기본은 index.html의 짙은 남색.
+  document.querySelector('meta[name="theme-color"]').content = on ? '#FFFFFF' : '#0F2A5F';
   $('#passStyle').checked = on;
 }
 applyPassStyle(localStorage.getItem(PASS_STYLE_KEY) === 'on');
