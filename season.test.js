@@ -1,6 +1,6 @@
 // 실행: node season.test.js
 const assert = require('node:assert');
-const { parseSeasonInfo, maskName } = require('./www/season.js');
+const { parseSeasonInfo, parseMemberTypes, maskName } = require('./www/season.js');
 
 const html = `
   data: function () {
@@ -32,6 +32,13 @@ assert.deepStrictEqual(parseSeasonInfo(html), {
   pkgUseDateYn: 'Y',
 });
 assert.throws(() => parseSeasonInfo('<html></html>'), /시즌패스 정보/);
+
+const memberTypePage = `
+    mounted: function() {
+        this.memberTypeList = [{"custTypeCd":"237","custTypeNm":"홈페이지고객","mbNo":"hong01","showKorCustNm":"홍*동"},{"custTypeCd":"237","custTypeNm":"홈페이지고객","mbNo":"gildong22","showKorCustNm":"홍*동"}];
+    },`;
+assert.deepStrictEqual(parseMemberTypes(memberTypePage).map((t) => [t.mbNo, t.custTypeCd]), [['hong01', '237'], ['gildong22', '237']]);
+assert.throws(() => parseMemberTypes('<html></html>'), /회원유형/);
 
 assert.strictEqual(maskName('홍길동'), '홍*동');
 assert.strictEqual(maskName('남궁민수'), '남**수');

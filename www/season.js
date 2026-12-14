@@ -10,6 +10,13 @@ function parseSeasonInfo(html) {
   return info;
 }
 
+// 회원유형 선택 페이지(/page/login/memberType)의 Vue mounted에 박힌 memberTypeList 배열을 읽는다. 이쪽은 JSON이다.
+function parseMemberTypes(html) {
+  const list = html.match(/memberTypeList\s*=\s*(\[.*?\]);/s);
+  if (!list) throw Object.assign(new Error('페이지에서 회원유형 목록을 찾지 못함'), { code: 'member-type-parse' });
+  return JSON.parse(list[1]);
+}
+
 // 화면에 이름을 보여줄 때 가운데 글자를 가린다. 홍길동 → 홍*동, 이산 → 이*. 이미 가려진 값이면 그대로 둔다.
 function maskName(name) {
   if (!name || name.includes('*')) return name || '';
@@ -18,4 +25,4 @@ function maskName(name) {
   return chars[0] + '*'.repeat(chars.length - 2) + chars[chars.length - 1];
 }
 
-if (typeof module !== 'undefined') module.exports = { parseSeasonInfo, maskName };
+if (typeof module !== 'undefined') module.exports = { parseSeasonInfo, parseMemberTypes, maskName };

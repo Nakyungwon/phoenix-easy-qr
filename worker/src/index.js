@@ -12,6 +12,8 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/6
 const ALLOWED = new Set([
   'POST /api/member/login',
   'GET /api/member/logout',
+  'GET /m/page/login/memberType',
+  'POST /api/login/selectMemberType',
   'GET /m/page/mypage/history/snowpark',
   'POST /api/reservation/pyeongchang/snowpark/season/updateFngprtRegDttm',
 ]);

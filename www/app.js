@@ -70,6 +70,24 @@ async function login(id, pw) {
   const res = await api('/api/member/login', { method: 'POST', body: form });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || body.logged !== 'Y') throw fail(`login-failed-${res.status}`, body.msg ? plainText(body.msg) : `로그인 실패 (${res.status})`);
+  if (body.returnUrl?.includes('/page/login/memberType')) await selectMemberType();
+}
+
+// 한 사람이 회원번호를 여러 개 가진 계정은 로그인 뒤 회원유형을 골라야 다음 페이지가 열린다.
+// 로그인 응답의 returnUrl이 회원유형 선택 페이지면, 그 페이지 목록의 마지막 회원번호를 고른다.
+// 앱과 프록시는 모바일 UA로 부르므로 휘닉스가 모바일 주소를 준다. PC 주소(/page/...)는 모바일 주소로 302 된다.
+const MEMBER_TYPE_PAGE = '/m/page/login/memberType';
+async function selectMemberType() {
+  const page = await api(MEMBER_TYPE_PAGE);
+  const pick = parseMemberTypes(await page.text()).at(-1);
+  if (!pick) throw fail('member-type-empty', '회원유형 목록이 비어 있어요');
+  const res = await api('/api/login/selectMemberType', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mbNo: pick.mbNo, custTypeCd: pick.custTypeCd }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.succeedYn !== 'Y') throw fail(`member-type-failed-${res.status}`, body.msg ? plainText(body.msg) : `회원유형 선택 실패 (${res.status})`);
 }
 
 async function fetchSeasonInfo() {

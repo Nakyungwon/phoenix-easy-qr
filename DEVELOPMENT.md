@@ -19,6 +19,7 @@
    - form-data로 `mbNo`(아이디)와 `mbPw`(비번)를 보냅니다.
    - 응답에 `logged: 'Y'`가 있으면 성공입니다. 세션 쿠키 `JSESSIONID`는 앱에서는 네이티브 쿠키 저장소가, PWA에서는 `X-Session` 헤더가 관리합니다([PWA 프록시](#pwa-프록시-worker) 참고).
    - PWA는 같은 경로를 `/px/` 아래로 부릅니다. 예: `POST /px/api/member/login`. 아래 2~4단계도 같습니다.
+   - **회원유형 선택:** 회원번호가 여러 개인 계정은 로그인 응답이 `{ logged: 'Y', returnUrl: '/m/page/login/memberType' }`으로 옵니다(모바일 UA라서 모바일 주소, PC 주소 `/page/...`는 모바일 주소로 302). 이때 그 페이지를 받아 Vue `memberTypeList`(JSON 배열)를 읽고, 목록의 마지막 항목의 `mbNo`와 `custTypeCd`를 `POST /api/login/selectMemberType`에 JSON으로 보냅니다. 응답 `succeedYn: 'Y'`면 성공입니다.
 2. **시즌패스 페이지 조회** `GET https://phoenixhnr.co.kr/m/page/mypage/history/snowpark`
    - HTML 안에 들어 있는 Vue 데이터 `seasonInfo` 객체를 파싱합니다.
    - 로그인이 안 되어 있으면 401이 옵니다.
@@ -188,7 +189,7 @@ npx @capacitor/assets generate --android --ios --iconBackgroundColor '#1E3A8A'
 ## PWA 프록시 (worker/)
 
 - 하나의 Worker가 `www/` 정적 파일을 내려주고, `/px/<경로>` 요청만 휘닉스로 중계합니다. PWA와 프록시가 같은 출처라서 CORS가 생기지 않습니다.
-- 중계하는 경로는 앱이 쓰는 4개(로그인, 로그아웃, 시즌패스 페이지, QR 신청)뿐입니다. 그 밖의 경로는 403을 돌려줘서 공개 프록시로 쓰이지 않게 합니다.
+- 중계하는 경로는 앱이 쓰는 6개(로그인, 로그아웃, 회원유형 선택 페이지와 선택, 시즌패스 페이지, QR 신청)뿐입니다. 그 밖의 경로는 403을 돌려줘서 공개 프록시로 쓰이지 않게 합니다.
 - **세션:** 휘닉스가 보낸 쿠키를 `X-Session` 응답 헤더로 넘겨주고, 브라우저가 다음 요청에 같은 헤더로 돌려주면 `Cookie`로 바꿔 붙입니다. 브라우저는 이 값을 `sessionStorage`에 보관합니다. Worker는 세션이나 계정 정보를 저장하지 않습니다.
 - 웹에서는 설정 창의 잠금화면 QR 항목을 숨깁니다.
 - **요청 기록:** 프록시 요청마다 시간, 경로, 결과 코드, 이유(`reason`), 접속 국가, 걸린 시간 한 줄을 Workers Logs에 남깁니다(무료 플랜 3일 보관). 헤더(세션 쿠키)와 본문(비밀번호)은 남기지 않습니다.
@@ -199,7 +200,7 @@ npx @capacitor/assets generate --android --ios --iconBackgroundColor '#1E3A8A'
   - **만들기·고치기:** `worker/relay/deploy.sh`. 처음에는 역할, 함수, Function URL, 비밀 값을 만들고 Worker secret까지 넣습니다. 이미 있으면 코드만 올립니다. 출력된 주소는 `wrangler.toml`의 `RELAY_URL`에 있습니다.
   - **로그:** `aws logs tail /aws/lambda/phoenix-easy-qr-relay --region ap-northeast-2`. 요청 내용은 남기지 않습니다.
   - **로컬:** `wrangler dev`도 Lambda를 거치므로 `worker/.dev.vars`에 `RELAY_SECRET=<값>`을 넣어야 합니다(커밋하지 않음). 값은 `aws lambda get-function-configuration --function-name phoenix-easy-qr-relay --query Environment.Variables.RELAY_SECRET`로 봅니다.
-- **연결 끊김 재시도:** Worker는 중계 응답을 5초까지만 기다리고 502를 돌려주고, 화면(`app.js`의 `api`)이 1초, 2초, 2초 간격으로 새 요청을 세 번까지 다시 보냅니다(`PROXY_RETRY_DELAYS_MS`). Lambda가 오래 쉬었다 깨면 1초쯤 더 걸립니다. 중계하는 네 경로는 두 번 처리돼도 결과가 같습니다.
+- **연결 끊김 재시도:** Worker는 중계 응답을 5초까지만 기다리고 502를 돌려주고, 화면(`app.js`의 `api`)이 1초, 2초, 2초 간격으로 새 요청을 세 번까지 다시 보냅니다(`PROXY_RETRY_DELAYS_MS`). Lambda가 오래 쉬었다 깨면 1초쯤 더 걸립니다. 중계하는 경로는 모두 두 번 처리돼도 결과가 같습니다.
 - **홈 화면 추가 안내:** 설정 창의 한 항목입니다. 처음에는 제목 아래 배너로 띄웠지만, 닫을 때 QR 카드가 위로 밀려 올라가서 뺐습니다. `app.js`의 `installGuide`가 지금 브라우저에서 보여줄 안내를 정합니다. 홈 화면 아이콘으로 열었으면(`display-mode: standalone`, iOS `navigator.standalone`) 아무것도 보이지 않습니다. 안드로이드는 `beforeinstallprompt`를 받아 설치 버튼을 보여주고(컴퓨터는 제외), 아이폰은 설치 창을 띄울 수 없어서 Safari, 크롬(`CriOS`), 앱 안 브라우저(카카오톡 등)별로 메뉴 위치를 안내합니다. 아이폰은 홈 화면에 추가됐는지 알 수 없어서, 추가한 뒤에도 브라우저 탭으로 열면 항목이 보입니다.
 - **서비스 워커:** 화면 파일을 네트워크에서 먼저 받고, 실패하면(오프라인) 캐시를 씁니다. 그래서 배포하면 다음에 앱을 열 때 바로 새 버전이 뜹니다. `/px/` 요청과 실패 응답(허용되지 않은 기기 안내 등)은 캐시하지 않습니다.
 - **남용 방지:** 앱 화면은 `X-App` 헤더를 붙여 보냅니다. 이 헤더가 없거나 다른 출처를 밝힌 요청은 403으로 막습니다. 다만 스크립트는 둘 다 꾸밀 수 있어서, 실제 방어선은 IP별 요청 제한(분당 20회, `wrangler.toml`)입니다. Cloudflare의 제한은 근사치라 짧은 시간에는 이보다 더 통과할 수 있습니다.
