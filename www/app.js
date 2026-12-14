@@ -183,6 +183,19 @@ $('#floatOn').onchange = (e) => {
   localStorage.setItem(FLOAT_KEY, e.target.checked ? 'on' : 'off');
   updateQrFloat();
 };
+// 티켓 카드 모양: 기본 / 시즌패스 카드 스타일. 화면 모양만 바뀐다.
+const PASS_STYLE_KEY = 'passStyle';
+function applyPassStyle(on) {
+  document.documentElement.classList.toggle('pass-style', on);
+  $('#passStyle').checked = on;
+}
+applyPassStyle(localStorage.getItem(PASS_STYLE_KEY) === 'on');
+$('#passStyle').onchange = (e) => {
+  localStorage.setItem(PASS_STYLE_KEY, e.target.checked ? 'on' : 'off');
+  applyPassStyle(e.target.checked);
+  updateQrFloat();
+};
+
 // QR 크기는 원래 크기(100%)가 최대이고 절반까지 줄일 수 있다. 떠 있는 QR도 원래 박스 크기를 따라간다.
 const QR_SIZE_KEY = 'qrSize';
 function applyQrSize(percent) {

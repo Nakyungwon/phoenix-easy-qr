@@ -83,6 +83,13 @@
   .ticket-head .no { font: 600 13px ui-monospace, monospace; opacity: .9; text-align: right; }
   .ticket-body { padding: 20px; display: grid; justify-items: center; gap: 12px; position: relative; }
   .ticket-body::before { content: ''; position: absolute; top: 0; left: 20px; right: 20px; border-top: 2px dashed var(--border); }
+  /* 설정의 시즌패스 카드 스타일. 위는 큰 SEASON PASS 글자, 아래로 갈수록 밝아지는 하늘색, 정보는 가운데 정렬. */
+  .pass-style .ticket-head { min-height: 260px; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 4px; padding: 28px 24px 18px; background: linear-gradient(180deg, #4E86A8, #9DB9CC 65%, #EEF3F6); color: #333; text-align: center; }
+  .pass-style .ticket-head::before { content: 'SEASON\A PASS'; white-space: pre; text-align: left; color: #fff; font-size: 40px; font-weight: 600; line-height: 1.15; letter-spacing: .03em; margin-bottom: auto; }
+  .pass-style .ticket-head .season { font-size: 18px; font-weight: 500; opacity: 1; }
+  .pass-style .ticket-head .name { font-size: 22px; font-weight: 600; }
+  .pass-style .ticket-head .no { font: 600 18px system-ui, sans-serif; text-align: center; opacity: 1; }
+  .pass-style .ticket-body::before { display: none; }
   /* QR은 다크 모드에서도 흰 바탕이어야 스캐너가 읽는다 */
   /* --qr-scale: 설정의 QR 크기 슬라이더(0.5~1). 1이 원래 최대 크기다. */
   .qr-box { width: 100%; max-width: calc(280px * var(--qr-scale, 1)); aspect-ratio: 1; background: #fff; border-radius: 12px; padding: 12px; display: grid; place-items: center; }
@@ -254,6 +261,10 @@
     <div class="setting">
       <label class="check"><input type="checkbox" id="floatOn">QR 위치 고정</label>
       <p class="hint">스크롤해도 QR이 처음 자리에 떠 있어요</p>
+    </div>
+    <div class="setting">
+      <label class="check"><input type="checkbox" id="passStyle">시즌패스 카드 스타일</label>
+      <p class="hint">QR 카드 위쪽을 시즌패스 화면처럼 보여줘요</p>
     </div>
     <div class="setting">
       <label class="setting-label" for="qrSize">QR 크기</label>
