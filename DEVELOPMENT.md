@@ -101,8 +101,12 @@ PWA는 휘닉스 세션 쿠키를 `sessionStorage`의 `pxSession`에 둡니다. 
 
 - 웹 쪽 캔버스에서 QR 카드가 들어간 배경 이미지를 만듭니다. 위쪽 약 35%는 시계 자리, 아래쪽 약 15%는 바로가기 자리로 비워둡니다.
 - 네이티브 플러그인이 `WallpaperManager.FLAG_LOCK`으로 잠금화면 배경만 바꿉니다. 홈 화면 배경은 그대로입니다.
-- 설정과 동시에 자정 알람(`AlarmManager.setAndAllowWhileIdle`)을 등록합니다. 앱이 꺼져 있어도 알람이 울리면 잠금화면 배경을 지웁니다.
-- 잠금화면 배경을 지우면 시스템이 홈 화면 배경을 잠금화면에도 씁니다.
+- 설정과 동시에 자정 알람(`AlarmManager.setAndAllowWhileIdle`)을 등록합니다. 앱이 꺼져 있어도 알람이 울리면 잠금화면 배경을 원래대로 돌립니다.
+- **원래 배경 백업(`LockBackup.java`):** QR을 올리기 전 현재 잠금 배경(`getWallpaperFile(FLAG_LOCK)`, 없으면 홈 배경)을 `noBackupFilesDir`에 복사하고, 끌 때와 자정 알람 때 `setStream(..., FLAG_LOCK)`으로 다시 넣은 뒤 백업을 지웁니다. 백업이 이미 있으면(지금 잠금화면이 QR) 다시 복사하지 않습니다.
+  - 잠금 배경을 지우기만 하면(`clear(FLAG_LOCK)`) AOSP는 홈 배경을 대신 쓰지만, 삼성 One UI는 잠금용 사본을 따로 두고 있다가 삼성 기본 잠금화면(동영상 배경)으로 초기화합니다(S20, One UI 5.1에서 `dumpsys wallpaper`로 확인). 그래서 백업이 필요합니다.
+  - Android 11+에서 배경 그림을 읽으려면 **모든 파일 접근**(`MANAGE_EXTERNAL_STORAGE`) 권한이 필요합니다. 허용 전에는 설정의 잠금화면 QR 항목 아래에 안내와 **권한 켜기** 버튼이 보이고, 누르면 이 앱의 권한 화면(`ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION`)이 열립니다. 앱으로 돌아오면 다시 확인합니다(`backupStatus`). 권한이 없으면 예전처럼 지웁니다.
+  - **홈 배경 지키기(`keepHome`):** 친구 S24 울트라에서는 잠금 QR을 켰다 끈 뒤 홈 배경까지 검게 됐습니다(원인 미확인). 그래서 잠금 배경을 넣거나 되돌리기 전에 홈 배경을 읽어 두고, 1.5초 뒤 홈 배경이 달라져 있으면 되돌립니다. 같은 권한이 필요하고, 홈이 동영상·라이브 배경이면 그림 파일이 없어서 지키지 못합니다. S20에서는 홈이 바뀌지 않아서 되돌리는 경로는 실제 기기에서 확인하지 못했습니다.
+  - 테스트할 때는 `adb shell appops set --uid com.kwna.phoenixqr MANAGE_EXTERNAL_STORAGE allow`(되돌리기 `default`)로 권한을 바꿀 수 있습니다.
 
 **앱 바로가기 구현 (안드로이드)**
 

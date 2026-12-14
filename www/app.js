@@ -415,6 +415,16 @@ $('#lockWp').onchange = (e) => {
   run(e.target, on ? '잠금화면 설정' : '잠금화면 복원', () => applyLockScreen(on ? todayQr() : null));
 };
 
+// 안드로이드 11+는 원래 잠금화면 배경을 백업하려면 '모든 파일 접근' 권한이 필요하다(LockBackup.java).
+// 허용 전에는 설정에 안내와 버튼을 보이고, 설정 화면에서 돌아오면 다시 확인한다.
+async function updateLockBackupHint() {
+  if (platform !== 'android') return;
+  const { needed, granted } = await plugins.LockWallpaper.backupStatus();
+  $('#lockBackupHint').hidden = $('#lockBackupBtn').hidden = !needed || granted;
+}
+$('#lockBackupBtn').onclick = () => plugins.LockWallpaper.openBackupSettings();
+updateLockBackupHint();
+
 // 마지막으로 저장한 QR 번호 { date, issueNo }. 날이 바뀐 뒤 받은 번호가 이것과 같으면 휘닉스가 아직 QR을 갱신하지 않은 것으로 본다.
 const LAST_ISSUE_KEY = 'lastIssue';
 const rememberIssue = (qr) => localStorage.setItem(LAST_ISSUE_KEY, JSON.stringify({ date: qr.date, issueNo: qr.issueNo }));
@@ -495,6 +505,7 @@ function autoGetQr() {
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
+  updateLockBackupHint();
   expireOldQr();
   // 앱으로 돌아올 때도 세션 확인과 같은 5분 간격으로만 시도한다.
   if (autoQrOn() && !todayQr() && Date.now() - lastSessionCheck >= SESSION_CHECK_MS) {

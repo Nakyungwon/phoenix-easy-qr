@@ -69,6 +69,8 @@
   #installSetting .hint { margin-left: 0; }
   #installSetting .btn-small { width: auto; justify-self: start; margin: 4px 0 8px; }
   #installSetting .btn-small[hidden] { display: none; }
+  #lockSetting .btn-small { width: auto; justify-self: start; margin: 4px 0 8px; }
+  #lockSetting .btn-small[hidden] { display: none; }
   #adminSetting .btn-small { justify-self: start; margin: 4px 0 8px; display: inline-flex; align-items: center; text-decoration: none; }
   .btn-kakao { justify-self: start; margin: 4px 0 8px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 12px; background: #FEE500; color: rgba(0,0,0,.85); font-size: 14px; font-weight: 600; text-decoration: none; }
   .btn-kakao:active { background: #E6CF00; }
@@ -278,6 +280,8 @@
     <div class="setting" id="lockSetting">
       <label class="check"><input type="checkbox" id="lockWp"><span id="lockWpLabel">잠금화면 배경에 오늘 QR 띄우기</span></label>
       <span class="badge" id="wpState"></span>
+      <p class="hint" id="lockBackupHint" hidden>끌 때 원래 잠금화면 배경으로 되돌리려면 '모든 파일 접근' 권한이 필요해요. 허용하지 않으면 삼성 폰은 끌 때 기본 잠금화면으로 바뀔 수 있어요.</p>
+      <button class="btn-ghost btn-small" id="lockBackupBtn" hidden>권한 켜기</button>
     </div>
     <div class="setting">
       <label class="check"><input type="checkbox" id="autoQr">QR 자동 갱신</label>

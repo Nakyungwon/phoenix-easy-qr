@@ -6,6 +6,9 @@ import android.app.WallpaperManager;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.util.Base64;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -45,6 +48,32 @@ public class LockWallpaperPlugin extends Plugin {
         call.resolve(result);
     }
 
+    // 원래 잠금화면 배경을 백업하려면 '모든 파일 접근' 권한이 필요한지, 허용됐는지(LockBackup 참고).
+    @PluginMethod
+    public void backupStatus(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("needed", Build.VERSION.SDK_INT >= Build.VERSION_CODES.R);
+        result.put("granted", LockBackup.canRead());
+        call.resolve(result);
+    }
+
+    // 이 앱의 '모든 파일 접근' 설정 화면을 연다. 돌아오면 화면이 backupStatus로 다시 확인한다.
+    @PluginMethod
+    public void openBackupSettings(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            call.resolve();
+            return;
+        }
+        Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getContext().getPackageName()));
+        try {
+            getActivity().startActivity(intent);
+        } catch (Exception e) {
+            // 일부 기기는 앱별 화면이 없어서 전체 목록을 연다.
+            getActivity().startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+        }
+        call.resolve();
+    }
+
     @PluginMethod
     public void set(PluginCall call) {
         String dataUrl = call.getString("dataUrl");
@@ -55,7 +84,8 @@ public class LockWallpaperPlugin extends Plugin {
         try {
             byte[] png = Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT);
             Bitmap bitmap = BitmapFactory.decodeByteArray(png, 0, png.length);
-            WallpaperManager.getInstance(getContext()).setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK);
+            LockBackup.saveIfNeeded(getContext());
+            LockBackup.keepHome(getContext(), () -> WallpaperManager.getInstance(getContext()).setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK));
             Long clearAt = call.getLong("clearAt");
             if (clearAt != null) scheduleClear(clearAt);
             call.resolve();
@@ -64,11 +94,11 @@ public class LockWallpaperPlugin extends Plugin {
         }
     }
 
-    // 잠금화면 전용 배경을 지우면 시스템이 홈 화면 배경을 잠금화면에도 쓴다.
+    // 백업해 둔 원래 잠금화면 배경을 다시 넣는다. 백업이 없으면 잠금 전용 배경을 지운다(LockBackup 참고).
     @PluginMethod
     public void clear(PluginCall call) {
         try {
-            WallpaperManager.getInstance(getContext()).clear(WallpaperManager.FLAG_LOCK);
+            LockBackup.restore(getContext());
             alarmManager().cancel(clearIntent());
             call.resolve();
         } catch (Exception e) {
